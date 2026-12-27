@@ -43,8 +43,12 @@
             ...
           }:
           {
-            packages.taskchampion-sync-server = pkgs.taskchampion-sync-server;
-            packages.taskwarrior = pkgs.taskwarrior3;
+            packages.taskwarrior = pkgs.taskwarrior3.overrideAttrs (old: {
+              # Provide cxxbridge so corrosion does not run `cargo install
+              # cxxbridge-cmd` during the build (fails against the vendored crates).
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ self'.packages.cxxbridge-cmd ];
+            });
+            packages.cxxbridge-cmd = pkgs.callPackage ./pkgs/cxxbridge-cmd { };
             packages.tasksh = (taskshell.packages.${system}.default).overrideAttrs (old: {
               cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" ];
               postPatch = (old.postPatch or "") + ''
@@ -55,16 +59,14 @@
             });
             packages.taskwarrior-hooks = pkgs.callPackage ./pkgs/taskwarrior-hooks { };
             packages.bugwarrior = pkgs.callPackage ./pkgs/bugwarrior {
-              pyac = pkgs.python3Packages.callPackage ./pkgs/pyac { };
+              taskwarrior3 = self'.packages.taskwarrior;
               kanboard = pkgs.python3Packages.callPackage ./pkgs/kanboard { };
               phabricator = pkgs.python3Packages.callPackage ./pkgs/phabricator { };
             };
-            packages.pyac = pkgs.python3Packages.callPackage ./pkgs/pyac { };
             packages.kanboard = pkgs.python3Packages.callPackage ./pkgs/kanboard { };
             packages.phabricator = pkgs.python3Packages.callPackage ./pkgs/phabricator { };
 
             checks = {
-              #taskchampion-sync-server = pkgs.nixosTests.taskchampion-sync-server;
 
               # Test that overlay works by building a minimal NixOS config with it
               overlay-test =
@@ -83,12 +85,10 @@
                         system.stateVersion = "25.11";
 
                         environment.systemPackages = with pkgs; [
-                          #taskchampion-sync-server
                           #taskwarrior
                           tasksh
                           taskwarrior-hooks
                           bugwarrior
-                          pyac
                           kanboard
                           phabricator
                         ];
@@ -105,12 +105,10 @@
           {
 
             overlays.default = final: prev: {
-              taskchampion-sync-server = self.packages.${final.system}.taskchampion-sync-server;
               taskwarrior = self.packages.${final.system}.taskwarrior;
               tasksh = self.packages.${final.system}.tasksh;
               taskwarrior-hooks = self.packages.${final.system}.taskwarrior-hooks;
               bugwarrior = self.packages.${final.system}.bugwarrior;
-              pyac = self.packages.${final.system}.pyac;
               kanboard = self.packages.${final.system}.kanboard;
               phabricator = self.packages.${final.system}.phabricator;
             };

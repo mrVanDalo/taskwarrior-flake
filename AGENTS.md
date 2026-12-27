@@ -33,7 +33,9 @@ flake.nix                    # Main flake (flake-parts based)
 nix/
   formatter.nix              # treefmt config (nixfmt + deno)
 pkgs/
-  bugwarrior/default.nix     # Python issue tracker integration
+  bugwarrior/default.nix     # Python issue tracker integration (nixpkgs bugwarrior + extra service clients)
+  cxxbridge-cmd/default.nix  # cxxbridge at the version taskwarrior needs (build fix)
+  kanboard/ phabricator/     # Python service clients for bugwarrior
   taskwarrior-hooks/default.nix  # Rust hooks library
 home-manager/
   bugwarrior/default.nix     # HM module with enable/config options
@@ -42,13 +44,12 @@ home-manager/
 
 ## Packages Exported
 
-| Package                    | Description                            |
-| -------------------------- | -------------------------------------- |
-| `taskwarrior`              | Taskwarrior v3                         |
-| `taskchampion-sync-server` | Sync server                            |
-| `tasksh`                   | Custom taskshell (no hardcoded colors) |
-| `taskwarrior-hooks`        | Rust hooks library                     |
-| `bugwarrior`               | Issue tracker to Taskwarrior           |
+| Package             | Description                            |
+| ------------------- | -------------------------------------- |
+| `taskwarrior`       | Taskwarrior v3                         |
+| `tasksh`            | Custom taskshell (no hardcoded colors) |
+| `taskwarrior-hooks` | Rust hooks library                     |
+| `bugwarrior`        | Issue tracker to Taskwarrior           |
 
 ## Key Technical Details
 

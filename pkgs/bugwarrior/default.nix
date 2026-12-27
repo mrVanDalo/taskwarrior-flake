@@ -1,13 +1,14 @@
 {
+  lib,
+  gnugrep,
   python3Packages,
   taskwarrior3,
-  fetchFromGitHub,
-  pyac,
   kanboard,
   phabricator,
   ...
 }:
 (python3Packages.bugwarrior.override {
+  inherit taskwarrior3;
   taskw =
     (python3Packages.taskw.override {
       taskwarrior2 = taskwarrior3;
@@ -18,27 +19,25 @@
       });
 }).overrideAttrs
   (old: {
-    version = "1.8.0";
-    src = fetchFromGitHub {
-      owner = "ralphbean";
-      repo = "bugwarrior";
-      rev = "25e99834ef79e0a8c7141943810e0aa5152d6710";
-      sha256 = "sha256-JPmFP6i/7Ji5LyrKT9WCngWqMyrM00rEXV8QVLwxx1A=";
-    };
-    propagatedBuildInputs =
-      (builtins.filter (p: (p.pname or "") != "pydantic") old.propagatedBuildInputs)
-      ++ [
-        python3Packages.pydantic_1
-        python3Packages.tomli
-        python3Packages.email-validator
-        python3Packages.packaging
-        python3Packages.pbr
-      ];
-    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [
-      python3Packages.pypandoc
-      pyac
+    # Service clients needed at runtime by the kanboard, phabricator and
+    # todoist services. kanboard and phabricator are not in nixpkgs.
+    propagatedBuildInputs = (old.propagatedBuildInputs or [ ]) ++ [
       kanboard
       phabricator
+      python3Packages.todoist-api-python
     ];
+    # All service clients are provided above, so all service tests can run.
     disabledTestPaths = [ ];
+    # bugwarrior runs `task _show | grep` itself (bugwarrior/config/data.py) to
+    # find the data location, so put taskwarrior3 in PATH ahead of any other
+    # `task` the user may have installed.
+    makeWrapperArgs = (old.makeWrapperArgs or [ ]) ++ [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath [
+        taskwarrior3
+        gnugrep
+      ])
+    ];
   })
